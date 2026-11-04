@@ -18,7 +18,7 @@ struct SerialReduction {
   /// @param factors      Factors to be linearized
   /// @return             Sum of the linearized systems (information matrix, information vector, and error)
   template <typename TargetPointCloud, typename SourcePointCloud, typename TargetTree, typename CorrespondenceRejector, typename Factor>
-  std::tuple<Eigen::Matrix<double, 6, 6>, Eigen::Matrix<double, 6, 1>, double> linearize(
+  std::tuple<Eigen::Matrix<double, 6, 6>, Eigen::Matrix<double, 6, 1>, double, Eigen::Vector4d> linearize(
     const TargetPointCloud& target,
     const SourcePointCloud& source,
     const TargetTree& target_tree,
@@ -27,14 +27,16 @@ struct SerialReduction {
     std::vector<Factor>& factors) const {
     Eigen::Matrix<double, 6, 6> sum_H = Eigen::Matrix<double, 6, 6>::Zero();
     Eigen::Matrix<double, 6, 1> sum_b = Eigen::Matrix<double, 6, 1>::Zero();
+    Eigen::Vector4d sum_residual = Eigen::Vector4d::Zero();
     double sum_e = 0.0;
 
     for (size_t i = 0; i < factors.size(); i++) {
       Eigen::Matrix<double, 6, 6> H;
       Eigen::Matrix<double, 6, 1> b;
+      Eigen::Vector4d residual = Eigen::Vector4d::Zero();
       double e;
 
-      if (!factors[i].linearize(target, source, target_tree, T, i, rejector, &H, &b, &e)) {
+      if (!factors[i].linearize(target, source, target_tree, T, i, rejector, &H, &b, &residual, &e)) {
         continue;
       }
 
@@ -43,7 +45,7 @@ struct SerialReduction {
       sum_e += e;
     }
 
-    return {sum_H, sum_b, sum_e};
+    return {sum_H, sum_b, sum_e, sum_residual};
   }
 
   /// @brief Sum up evaluated errors

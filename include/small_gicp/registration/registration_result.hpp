@@ -16,6 +16,7 @@ struct RegistrationResult {
     num_inliers(0),
     H(Eigen::Matrix<double, 6, 6>::Zero()),
     b(Eigen::Matrix<double, 6, 1>::Zero()),
+    residual(Eigen::Vector4d::Zero()),
     error(0.0) {}
 
   Eigen::Isometry3d T_target_source;  ///<  Estimated transformation
@@ -26,6 +27,8 @@ struct RegistrationResult {
 
   Eigen::Matrix<double, 6, 6> H;  ///< Final information matrix
   Eigen::Matrix<double, 6, 1> b;  ///< Final information vector
+  Eigen::Vector4d residual; ///< Final information of residual
+  Eigen::Matrix4d W;
   double error;                   ///< Final error
 };
 

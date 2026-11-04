@@ -22,7 +22,7 @@ struct ParallelReductionOMP {
   ParallelReductionOMP() : num_threads(4) {}
 
   template <typename TargetPointCloud, typename SourcePointCloud, typename TargetTree, typename CorrespondenceRejector, typename Factor>
-  std::tuple<Eigen::Matrix<double, 6, 6>, Eigen::Matrix<double, 6, 1>, double> linearize(
+  std::tuple<Eigen::Matrix<double, 6, 6>, Eigen::Matrix<double, 6, 1>, double, Eigen::Vector4d> linearize(
     const TargetPointCloud& target,
     const SourcePointCloud& source,
     const TargetTree& target_tree,
@@ -31,15 +31,17 @@ struct ParallelReductionOMP {
     std::vector<Factor>& factors) const {
     std::vector<Eigen::Matrix<double, 6, 6>> Hs(num_threads, Eigen::Matrix<double, 6, 6>::Zero());
     std::vector<Eigen::Matrix<double, 6, 1>> bs(num_threads, Eigen::Matrix<double, 6, 1>::Zero());
+    std::vector<Eigen::Vector4d> rs(num_threads, Eigen::Vector4d::Zero());
     std::vector<double> es(num_threads, 0.0);
 
 #pragma omp parallel for num_threads(num_threads) schedule(guided, 8)
     for (std::int64_t i = 0; i < factors.size(); i++) {
       Eigen::Matrix<double, 6, 6> H;
       Eigen::Matrix<double, 6, 1> b;
+      Eigen::Vector4d residual = Eigen::Vector4d::Zero();
       double e;
 
-      if (!factors[i].linearize(target, source, target_tree, T, i, rejector, &H, &b, &e)) {
+      if (!factors[i].linearize(target, source, target_tree, T, i, rejector, &H, &b, &residual, &e)) {
         continue;
       }
 
@@ -47,15 +49,17 @@ struct ParallelReductionOMP {
       Hs[thread_id] += H;
       bs[thread_id] += b;
       es[thread_id] += e;
+      rs[thread_id] += residual;
     }
 
     for (int i = 1; i < num_threads; i++) {
       Hs[0] += Hs[i];
       bs[0] += bs[i];
       es[0] += es[i];
+      rs[0] += rs[i];
     }
 
-    return {Hs[0], bs[0], es[0]};
+    return {Hs[0], bs[0], es[0], rs[0]};
   }
 
   template <typename TargetPointCloud, typename SourcePointCloud, typename Factor>

@@ -26,6 +26,7 @@ struct ICPFactor {
     const CorrespondenceRejector& rejector,
     Eigen::Matrix<double, 6, 6>* H,
     Eigen::Matrix<double, 6, 1>* b,
+    Eigen::Vector4d* residual,
     double* e) {
     //
     this->source_index = source_index;
@@ -40,15 +41,15 @@ struct ICPFactor {
     }
 
     target_index = k_index;
-    const Eigen::Vector4d residual = traits::point(target, target_index) - transed_source_pt;
+    *residual = traits::point(target, target_index) - transed_source_pt;
 
     Eigen::Matrix<double, 4, 6> J = Eigen::Matrix<double, 4, 6>::Zero();
     J.block<3, 3>(0, 0) = T.linear() * skew(traits::point(source, source_index).template head<3>());
     J.block<3, 3>(0, 3) = -T.linear();
 
     *H = J.transpose() * J;
-    *b = J.transpose() * residual;
-    *e = 0.5 * residual.squaredNorm();
+    *b = J.transpose() * (*residual);
+    *e = 0.5 * (*residual).squaredNorm();
 
     return true;
   }

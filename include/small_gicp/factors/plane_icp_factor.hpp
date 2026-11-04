@@ -26,6 +26,7 @@ struct PointToPlaneICPFactor {
     const CorrespondenceRejector& rejector,
     Eigen::Matrix<double, 6, 6>* H,
     Eigen::Matrix<double, 6, 1>* b,
+    Eigen::Vector4d* residual,
     double* e) {
     //
     this->source_index = source_index;
@@ -42,8 +43,8 @@ struct PointToPlaneICPFactor {
     target_index = k_index;
     const auto& target_normal = traits::normal(target, target_index);
 
-    const Eigen::Vector4d residual = traits::point(target, target_index) - transed_source_pt;
-    const Eigen::Vector4d err = target_normal.array() * residual.array();
+    *residual = traits::point(target, target_index) - transed_source_pt;
+    const Eigen::Vector4d err = target_normal.array() * (*residual).array();
 
     Eigen::Matrix<double, 4, 6> J = Eigen::Matrix<double, 4, 6>::Zero();
     J.block<3, 3>(0, 0) = target_normal.template head<3>().asDiagonal() * T.linear() * skew(traits::point(source, source_index).template head<3>());

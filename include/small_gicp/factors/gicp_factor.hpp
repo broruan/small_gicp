@@ -41,6 +41,7 @@ struct GICPFactor {
     const CorrespondenceRejector& rejector,
     Eigen::Matrix<double, 6, 6>* H,
     Eigen::Matrix<double, 6, 1>* b,
+    Eigen::Vector4d* residual,
     double* e) {
     //
     this->source_index = source_index;
@@ -59,15 +60,15 @@ struct GICPFactor {
     const Eigen::Matrix4d RCR = traits::cov(target, target_index) + T.matrix() * traits::cov(source, source_index) * T.matrix().transpose();
     mahalanobis.block<3, 3>(0, 0) = RCR.block<3, 3>(0, 0).inverse();
 
-    const Eigen::Vector4d residual = traits::point(target, target_index) - transed_source_pt;
+    *residual = traits::point(target, target_index) - transed_source_pt;// the residual of every one point
 
     Eigen::Matrix<double, 4, 6> J = Eigen::Matrix<double, 4, 6>::Zero();
     J.block<3, 3>(0, 0) = T.linear() * skew(traits::point(source, source_index).template head<3>());
     J.block<3, 3>(0, 3) = -T.linear();
 
     *H = J.transpose() * mahalanobis * J;
-    *b = J.transpose() * mahalanobis * residual;
-    *e = 0.5 * residual.transpose() * mahalanobis * residual;
+    *b = J.transpose() * mahalanobis * (*residual);
+    *e = 0.5 * (*residual).transpose() * mahalanobis * (*residual);
 
     return true;
   }

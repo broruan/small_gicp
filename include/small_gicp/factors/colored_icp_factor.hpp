@@ -52,6 +52,7 @@ struct ColoredICPFactor {
     const CorrespondenceRejector& rejector,
     Eigen::Matrix<double, 6, 6>* H,
     Eigen::Matrix<double, 6, 1>* b,
+    Eigen::Vector4d* residual,
     double* e) {
     //
     this->source_index = source_index;

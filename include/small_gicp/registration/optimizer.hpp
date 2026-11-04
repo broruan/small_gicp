@@ -39,7 +39,7 @@ struct GaussNewtonOptimizer {
     RegistrationResult result(init_T);
     for (int i = 0; i < max_iterations && !result.converged; i++) {
       // Linearize
-      auto [H, b, e] = reduction.linearize(target, source, target_tree, rejector, result.T_target_source, factors);
+      auto [H, b, e, residual] = reduction.linearize(target, source, target_tree, rejector, result.T_target_source, factors);
       general_factor.update_linearized_system(target, source, target_tree, result.T_target_source, &H, &b, &e);
 
       // Solve linear system
@@ -55,6 +55,7 @@ struct GaussNewtonOptimizer {
       result.H = H;
       result.b = b;
       result.error = e;
+      result.residual = residual;
     }
 
     result.num_inliers = std::count_if(factors.begin(), factors.end(), [](const auto& factor) { return factor.inlier(); });
@@ -99,7 +100,7 @@ struct LevenbergMarquardtOptimizer {
     RegistrationResult result(init_T);
     for (int i = 0; i < max_iterations && !result.converged; i++) {
       // Linearize
-      auto [H, b, e] = reduction.linearize(target, source, target_tree, rejector, result.T_target_source, factors);
+      auto [H, b, e, residual] = reduction.linearize(target, source, target_tree, rejector, result.T_target_source, factors);
       general_factor.update_linearized_system(target, source, target_tree, result.T_target_source, &H, &b, &e);
 
       // Lambda iteration
@@ -137,6 +138,7 @@ struct LevenbergMarquardtOptimizer {
       result.H = H;
       result.b = b;
       result.error = e;
+      result.residual = residual;
 
       if (!success) {
         break;
