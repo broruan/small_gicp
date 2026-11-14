@@ -3,6 +3,9 @@
 #pragma once
 
 #include <iostream>
+#include <Eigen/Core>
+#include <Eigen/Geometry>
+#include <unsupported/Eigen/MatrixFunctions>
 #include <small_gicp/util/lie.hpp>
 #include <small_gicp/registration/registration_result.hpp>
 
@@ -20,7 +23,8 @@ struct GaussNewtonOptimizer {
     typename TerminationCriteria,
     typename Reduction,
     typename Factor,
-    typename GeneralFactor>
+    typename GeneralFactor,
+    typename Threshold>
   RegistrationResult optimize(
     const TargetPointCloud& target,
     const SourcePointCloud& source,
@@ -30,7 +34,8 @@ struct GaussNewtonOptimizer {
     Reduction& reduction,
     const Eigen::Isometry3d& init_T,
     std::vector<Factor>& factors,
-    GeneralFactor& general_factor) const {
+    GeneralFactor& general_factor,
+    Threshold& threshold) const {
     //
     if (verbose) {
       std::cout << "--- GN optimization ---" << std::endl;
@@ -43,14 +48,33 @@ struct GaussNewtonOptimizer {
       general_factor.update_linearized_system(target, source, target_tree, result.T_target_source, &H, &b, &e);
 
       // Solve linear system
-      const Eigen::Matrix<double, 6, 1> delta = (H + lambda * Eigen ::Matrix<double, 6, 6>::Identity()).ldlt().solve(-b);
+      Eigen::SelfAdjointEigenSolver<Eigen::Matrix<double, 6, 6>> solver(H);
+      Eigen::VectorXd lambdas = solver.eigenvalues(),L = Eigen::VectorXd::Zero(6); // 特征值 // L是筛选后的特征值矩阵
+      Eigen::MatrixXd V = solver.eigenvectors();
+
+      int j=0;
+      for(auto lambda:lambdas){
+        if(lambda <= threshold){
+          L(j) = 0;
+        }else{
+          L(j) = 1;
+        }
+        if(lambdas(j) != 0) lambdas(j) = 1/lambdas(j);
+        else {
+          lambdas(j) = 0;
+        }
+        j++;
+      }
+      Eigen::Matrix<double, 6, 1> b_ = -b;
+
+      const Eigen::MatrixXd delta_x = V * L.asDiagonal() * lambdas.asDiagonal() * V.transpose() * b_;// delta_x为6维状态向量
 
       if (verbose) {
-        std::cout << "iter=" << i << " e=" << e << " lambda=" << lambda << " dt=" << delta.tail<3>().norm() << " dr=" << delta.head<3>().norm() << std::endl;
+        std::cout << "iter=" << i << " e=" << e << " lambda=" << lambda << " dt=" << delta_x.tail<3>().norm() << " dr=" << delta_x.head<3>().norm() << std::endl;
       }
 
-      result.converged = criteria.converged(delta);
-      result.T_target_source = result.T_target_source * se3_exp(delta);
+      result.converged = criteria.converged(delta_x);
+      result.T_target_source = result.T_target_source * se3_exp(delta_x);
       result.iterations = i;
       result.H = H;
       result.b = b;
@@ -80,7 +104,8 @@ struct LevenbergMarquardtOptimizer {
     typename TerminationCriteria,
     typename Reduction,
     typename Factor,
-    typename GeneralFactor>
+    typename GeneralFactor,
+    typename Threshold>
   RegistrationResult optimize(
     const TargetPointCloud& target,
     const SourcePointCloud& source,
@@ -90,7 +115,8 @@ struct LevenbergMarquardtOptimizer {
     Reduction& reduction,
     const Eigen::Isometry3d& init_T,
     std::vector<Factor>& factors,
-    GeneralFactor& general_factor) const {
+    GeneralFactor& general_factor,
+    Threshold& threshold) const {
     //
     if (verbose) {
       std::cout << "--- LM optimization ---" << std::endl;
@@ -107,21 +133,41 @@ struct LevenbergMarquardtOptimizer {
       bool success = false;
       for (int j = 0; j < max_inner_iterations; j++) {
         // Solve with damping
-        const Eigen::Matrix<double, 6, 1> delta = (H + lambda * Eigen::Matrix<double, 6, 6>::Identity()).ldlt().solve(-b);
+        Eigen::SelfAdjointEigenSolver<Eigen::Matrix<double, 6, 6>> solver(H);
+        Eigen::VectorXd lambdas = solver.eigenvalues(),L = Eigen::VectorXd::Zero(6); // 特征值 // L是筛选后的特征值矩阵
+        Eigen::Matrix<double, 6, 6> V = solver.eigenvectors();
+
+        int i=0;
+        for(auto lamb:lambdas){
+          if(lamb <= threshold){
+            L(i) = 0;
+          }else{
+            L(i) = 1;
+          }
+          if(lambdas(i) != 0) lambdas(i) = 1/lambdas(i);
+          else {
+            lambdas(i) = 0;
+          }
+          i++;
+        }
+        Eigen::Matrix<double, 6, 1> b_ = -b;
+
+        const Eigen::Matrix<double, 6, 1> delta_x = V * L.asDiagonal() * lambdas.asDiagonal() * V.transpose() * b_;// delta_x为6维状态向量
+
 
         // Validate new solution
-        const Eigen::Isometry3d new_T = result.T_target_source * se3_exp(delta);
+        const Eigen::Isometry3d new_T = result.T_target_source * se3_exp(delta_x);
         double new_e = reduction.error(target, source, new_T, factors);
         general_factor.update_error(target, source, new_T, &e);
 
         if (verbose) {
-          std::cout << "iter=" << i << " inner=" << j << " e=" << e << " new_e=" << new_e << " lambda=" << lambda << " dt=" << delta.tail<3>().norm()
-                    << " dr=" << delta.head<3>().norm() << std::endl;
+          std::cout << "iter=" << i << " inner=" << j << " e=" << e << " new_e=" << new_e << " lambda=" << lambda << " dt=" << delta_x.tail<3>().norm()
+                    << " dr=" << delta_x.head<3>().norm() << std::endl;
         }
 
         if (new_e <= e) {
           // Error decreased, decrease lambda
-          result.converged = criteria.converged(delta);
+          result.converged = criteria.converged(delta_x);
           result.T_target_source = new_T;
           lambda /= lambda_factor;
           success = true;

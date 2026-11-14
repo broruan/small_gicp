@@ -44,7 +44,7 @@ public:
     init_T_normalized.linear() = Eigen::Quaterniond(init_T.linear()).normalized().toRotationMatrix();
 
     std::vector<PointFactor> factors(traits::size(source), PointFactor(point_factor));
-    return optimizer.optimize(target, source, target_tree, rejector, criteria, reduction, init_T_normalized, factors, general_factor);
+    return optimizer.optimize(target, source, target_tree, rejector, criteria, reduction, init_T_normalized, factors, general_factor, threshold);
   }
 
 public:
@@ -56,6 +56,7 @@ public:
   GeneralFactor general_factor;     ///< General factor
   Reduction reduction;              ///< Reduction
   Optimizer optimizer;              ///< Optimizer
+  double threshold;                 ///< the threshold of Hessian(Setting)
 };
 
 }  // namespace small_gicp

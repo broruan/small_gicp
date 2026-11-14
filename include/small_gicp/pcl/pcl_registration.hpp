@@ -87,6 +87,8 @@ public:
   void clearSource();
   /// @brief Clear target point cloud.
   void clearTarget();
+  /// @brief set the threshold of Hessian
+  void setThreshold(double& threshold) override;
 
 protected:
   virtual void computeTransformation(PointCloudSource& output, const Matrix4& guess) override;

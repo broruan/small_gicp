@@ -198,6 +198,10 @@ const RegistrationResult& RegistrationPCL<PointSource, PointTarget>::getRegistra
   return result_;
 }
 
+void setThreshold(double& threshold){
+  registration.threshold = threshold;
+}
+
 template <typename PointSource, typename PointTarget>
 void RegistrationPCL<PointSource, PointTarget>::computeTransformation(PointCloudSource& output, const Matrix4& guess) {
   if (output.points.data() == input_->points.data() || output.points.data() == target_->points.data()) {
