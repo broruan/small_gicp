@@ -88,7 +88,7 @@ public:
   /// @brief Clear target point cloud.
   void clearTarget();
   /// @brief set the threshold of Hessian
-  void setThreshold(double& threshold) override;
+  void setThreshold(const double& threshold);
 
 protected:
   virtual void computeTransformation(PointCloudSource& output, const Matrix4& guess) override;
@@ -100,6 +100,7 @@ protected:
   double voxel_resolution_;        ///< Voxel resolution for VGICP.
   std::string registration_type_;  ///< Registration type ("GICP" or "VGICP").
   bool verbose_;                   ///< Verbosity flag.
+  double threshold_;
 
   std::shared_ptr<small_gicp::KdTree<pcl::PointCloud<PointSource>>> target_tree_;  ///< KdTree for target point cloud.
   std::shared_ptr<small_gicp::KdTree<pcl::PointCloud<PointSource>>> source_tree_;  ///< KdTree for source point cloud.

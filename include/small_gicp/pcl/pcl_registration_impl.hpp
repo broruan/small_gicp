@@ -32,6 +32,7 @@ RegistrationPCL<PointSource, PointTarget>::RegistrationPCL() {
   voxel_resolution_ = 1.0;
   verbose_ = false;
   registration_type_ = "GICP";
+  threshold_ = 0.01;
 }
 
 template <typename PointSource, typename PointTarget>
@@ -198,8 +199,9 @@ const RegistrationResult& RegistrationPCL<PointSource, PointTarget>::getRegistra
   return result_;
 }
 
-void setThreshold(double& threshold){
-  registration.threshold = threshold;
+template <typename PointSource, typename PointTarget>
+void RegistrationPCL<PointSource, PointTarget>::setThreshold(const double& threshold){
+  threshold_ = threshold;
 }
 
 template <typename PointSource, typename PointTarget>
@@ -225,6 +227,7 @@ void RegistrationPCL<PointSource, PointTarget>::computeTransformation(PointCloud
   registration.rejector.max_dist_sq = corr_dist_threshold_ * corr_dist_threshold_;
   registration.optimizer.verbose = verbose_;
   registration.optimizer.max_iterations = max_iterations_;
+  registration.threshold = threshold_;
 
   if (registration_type_ == "GICP") {
     result_ = registration.align(target_proxy, source_proxy, *target_tree_, Eigen::Isometry3d(guess.template cast<double>()));

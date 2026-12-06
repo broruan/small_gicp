@@ -59,7 +59,7 @@ struct GaussNewtonOptimizer {
         }else{
           L(j) = 1;
         }
-        if(lambdas(j) != 0) lambdas(j) = 1/lambdas(j);
+        if(lambdas(j) != 0) lambdas(j) = 1/(lambdas(j)+lambda);
         else {
           lambdas(j) = 0;
         }
@@ -144,7 +144,7 @@ struct LevenbergMarquardtOptimizer {
           }else{
             L(i) = 1;
           }
-          if(lambdas(i) != 0) lambdas(i) = 1/lambdas(i);
+          if(lambdas(i) != 0) lambdas(i) = 1/(lambdas(i)+lambda);
           else {
             lambdas(i) = 0;
           }
@@ -158,7 +158,7 @@ struct LevenbergMarquardtOptimizer {
         // Validate new solution
         const Eigen::Isometry3d new_T = result.T_target_source * se3_exp(delta_x);
         double new_e = reduction.error(target, source, new_T, factors);
-        general_factor.update_error(target, source, new_T, &e);
+        general_factor.update_error(target, source, new_T, &new_e);
 
         if (verbose) {
           std::cout << "iter=" << i << " inner=" << j << " e=" << e << " new_e=" << new_e << " lambda=" << lambda << " dt=" << delta_x.tail<3>().norm()
