@@ -63,6 +63,24 @@ void RegistrationPCL<PointSource, PointTarget>::setInputTarget(const PointCloudT
 }
 
 template <typename PointSource, typename PointTarget>
+void RegistrationPCL<PointSource, PointTarget>::insertTarget(const PointCloudTargetConstPtr& cloud){
+  if(cloud == target_){
+    return;
+  }
+  if (!target_voxelmap_) {
+      target_voxelmap_ = std::make_shared<GaussianVoxelMap>(voxel_resolution_);
+    }
+  target_covs_.clear();
+  pcl::Registration<PointSource, PointTarget, Scalar>::setInputTarget(cloud); // 做空指针校验，把target_置成cloud
+  PointCloudProxy<PointTarget> target_proxy(*target_, target_covs_);
+  target_tree_ = std::make_shared<small_gicp::KdTree<pcl::PointCloud<PointTarget>>>(target_, KdTreeBuilderOMP(num_threads_));
+  if (target_covs_.size() != target_->size()) {
+    estimate_covariances_omp(target_proxy, *target_tree_, k_correspondences_, num_threads_);
+  }
+  target_voxelmap_->insert(target_proxy);
+}
+
+template <typename PointSource, typename PointTarget>
 void RegistrationPCL<PointSource, PointTarget>::setSourceCovariances(const std::vector<Eigen::Matrix4d>& covs) {
   if (input_ == nullptr) {
     PCL_ERROR("[RegistrationPCL::setSourceCovariances] Target cloud is not set\n");

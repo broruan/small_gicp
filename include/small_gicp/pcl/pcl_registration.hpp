@@ -71,6 +71,9 @@ public:
   void setInputSource(const PointCloudSourceConstPtr& cloud) override;
   /// @brief  Set the input target (fixed) point cloud.
   void setInputTarget(const PointCloudTargetConstPtr& cloud) override;
+  /// @brief Insert the target point cloud.
+  /// @param cloud 
+  void insertTarget(const PointCloudTargetConstPtr& cloud);
 
   /// @brief Set source point covariances.
   void setSourceCovariances(const std::vector<Eigen::Matrix4d>& covs);
